@@ -880,12 +880,69 @@
         }
 
         /* ----------------------------------------------------
-         * 5. RSVP & BUKU TAMU INTERAKTIF
+         * 5. RSVP & BUKU TAMU INTERAKTIF (SYNC GOOGLE SHEET)
          * ---------------------------------------------------- */
         const rsvpForm = document.getElementById('rsvp-form');
         const wishesList = document.getElementById('wishes-list');
         const wishesCount = document.getElementById('wishes-count');
-        let totalWishes = 2;
+
+        function renderWishCard({ name, attendance, message, timeLabel }) {
+            const badgeClass = attendance === 'Hadir'
+                ? 'bg-sage-light text-sage-dark'
+                : 'bg-cream-dark text-muted';
+
+            const card = document.createElement('div');
+            card.className = 'bg-white border border-gold/25 rounded-2xl p-5 shadow-sm transition-all duration-500';
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <h4 class="font-semibold text-sm text-charcoal">${escapeHTML(name || 'Tamu')}</h4>
+                    <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHTML(attendance || 'Hadir')}</span>
+                </div>
+                <p class="text-sm text-muted leading-relaxed">${escapeHTML(message || '')}</p>
+                <p class="text-[11px] text-muted/70 mt-2">${escapeHTML(timeLabel || 'Baru saja')}</p>
+            `;
+            return card;
+        }
+
+        function formatWishTime(raw) {
+            if (!raw) return 'Baru saja';
+            const d = new Date(raw);
+            if (Number.isNaN(d.getTime())) return String(raw);
+            return d.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        async function loadWishesFromSheet() {
+            if (!cfg?.rsvpEndpoint) return;
+
+            try {
+                const res = await fetch(cfg.rsvpEndpoint, { method: 'GET' });
+                if (!res.ok) return;
+                const data = await res.json();
+                const items = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+
+                const validItems = items.filter(item =>
+                    (item.name || item.nama) && (item.message || item.ucapan)
+                );
+
+                wishesList.innerHTML = '';
+                validItems.forEach(item => {
+                    wishesList.appendChild(renderWishCard({
+                        name: item.name ?? item.nama,
+                        attendance: item.attendance ?? item.kehadiran ?? 'Hadir',
+                        message: item.message ?? item.ucapan,
+                        timeLabel: formatWishTime(item.time ?? item.waktu)
+                    }));
+                });
+
+                wishesCount.textContent = `${validItems.length} Ucapan`;
+            } catch (err) {
+                // Kalau Apps Script belum punya doGet atau blokir CORS, biarkan daftar yang ada tetap tampil
+            }
+        }
 
         rsvpForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -917,31 +974,22 @@
                 }
             }
 
-            const badgeClass = attendance === 'Hadir'
-                ? 'bg-sage-light text-sage-dark'
-                : 'bg-cream-dark text-muted';
-
-            const card = document.createElement('div');
-            card.className = 'bg-white border border-gold/25 rounded-2xl p-5 shadow-sm transition-all duration-500 opacity-0 -translate-y-2';
-            card.innerHTML = `
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <h4 class="font-semibold text-sm text-charcoal">${escapeHTML(name)}</h4>
-                    <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHTML(attendance)}</span>
-                </div>
-                <p class="text-sm text-muted leading-relaxed">${escapeHTML(message)}</p>
-                <p class="text-[11px] text-muted/70 mt-2">Baru saja</p>
-            `;
-
+            const card = renderWishCard({ name, attendance, message, timeLabel: 'Baru saja' });
+            card.classList.add('opacity-0', '-translate-y-2');
             wishesList.prepend(card);
             requestAnimationFrame(() => {
                 card.classList.remove('opacity-0', '-translate-y-2');
             });
 
-            totalWishes++;
-            wishesCount.textContent = `${totalWishes} Ucapan`;
+            const currentCount = parseInt(wishesCount.textContent, 10) || 0;
+            wishesCount.textContent = `${currentCount + 1} Ucapan`;
 
             rsvpForm.reset();
             showToast('Terima kasih atas ucapan & konfirmasinya!');
+
+            if (cfg?.rsvpEndpoint) {
+                setTimeout(loadWishesFromSheet, 1200);
+            }
         });
 
         /* ----------------------------------------------------
@@ -962,6 +1010,7 @@
 
         // Inisialisasi saat halaman dimuat
         applyWeddingConfig();
+        loadWishesFromSheet();
         updateCountdown();
         setInterval(updateCountdown, 1000);
         window.addEventListener('DOMContentLoaded', triggerReveal);
