@@ -929,7 +929,7 @@
                 );
 
                 wishesList.innerHTML = '';
-                validItems.forEach(item => {
+                [...validItems].reverse().forEach(item => {
                     wishesList.appendChild(renderWishCard({
                         name: item.name ?? item.nama,
                         attendance: item.attendance ?? item.kehadiran ?? 'Hadir',
