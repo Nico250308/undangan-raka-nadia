@@ -18,7 +18,7 @@ const WEDDING_CONFIG = {
   },
   dateLabel: "Rabu, 23 December 2026",
   dateShort: "23 . 12 . 2026",
-  countdownTarget: "2026-12-23T08:00:00+07:00",
+  countdownTarget: "2026-12-27T08:00:00+07:00",
   events: {
     akad: {
       title: "Akad Nikah",
