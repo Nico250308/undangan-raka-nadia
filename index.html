@@ -435,32 +435,11 @@
                 <!-- Daftar Ucapan -->
                 <div class="flex items-center justify-between mb-4 px-1">
                     <h3 class="font-serif text-2xl font-semibold text-charcoal">Ucapan & Doa</h3>
-                    <span id="wishes-count" class="text-xs font-medium bg-sage-light text-sage-dark px-3 py-1 rounded-full">2 Ucapan</span>
+                    <span id="wishes-count" class="text-xs font-medium bg-sage-light text-sage-dark px-3 py-1 rounded-full">0 Ucapan</span>
                 </div>
 
                 <div id="wishes-list" class="space-y-4 max-h-[420px] overflow-y-auto pr-1">
-                    <!-- Contoh Ucapan Awal -->
-                    <div class="bg-white border border-gold/25 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <h4 class="font-semibold text-sm text-charcoal">Bima & Tiara</h4>
-                            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sage-light text-sage-dark">Hadir</span>
-                        </div>
-                        <p class="text-sm text-muted leading-relaxed">
-                            Selamat menempuh hidup baru Raka & Nadia! Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Sampai jumpa di hari bahagia!
-                        </p>
-                        <p class="text-[11px] text-muted/70 mt-2">Baru saja</p>
-                    </div>
-
-                    <div class="bg-white border border-gold/25 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <h4 class="font-semibold text-sm text-charcoal">Fajar Nugroho</h4>
-                            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-cream-dark text-muted">Tidak Hadir</span>
-                        </div>
-                        <p class="text-sm text-muted leading-relaxed">
-                            Barakallahu lakuma wa baraka 'alaikuma wa jama'a bainakuma fii khair. Mohon maaf belum bisa hadir langsung karena tugas luar kota, doa terbaik selalu untuk kalian berdua.
-                        </p>
-                        <p class="text-[11px] text-muted/70 mt-2">1 jam yang lalu</p>
-                    </div>
+                    <p class="text-center text-sm text-muted py-6">Memuat ucapan...</p>
                 </div>
             </div>
         </section>
@@ -916,7 +895,10 @@
         }
 
         async function loadWishesFromSheet() {
-            if (!cfg?.rsvpEndpoint) return;
+            if (!cfg?.rsvpEndpoint) {
+                wishesList.innerHTML = '<p class="text-center text-sm text-muted py-6">Belum ada ucapan.</p>';
+                return;
+            }
 
             try {
                 const res = await fetch(cfg.rsvpEndpoint, { method: 'GET' });
@@ -940,7 +922,7 @@
 
                 wishesCount.textContent = `${validItems.length} Ucapan`;
             } catch (err) {
-                // Kalau Apps Script belum punya doGet atau blokir CORS, biarkan daftar yang ada tetap tampil
+                wishesList.innerHTML = '<p class="text-center text-sm text-muted py-6">Gagal memuat ucapan. Coba refresh halaman.</p>';
             }
         }
 
@@ -976,6 +958,8 @@
 
             const card = renderWishCard({ name, attendance, message, timeLabel: 'Baru saja' });
             card.classList.add('opacity-0', '-translate-y-2');
+            const placeholder = wishesList.querySelector('p');
+            if (placeholder && placeholder.textContent.includes('Memuat')) placeholder.remove();
             wishesList.prepend(card);
             requestAnimationFrame(() => {
                 card.classList.remove('opacity-0', '-translate-y-2');
